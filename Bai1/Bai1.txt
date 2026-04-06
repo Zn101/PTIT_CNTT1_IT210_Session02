@@ -1,0 +1,61 @@
+1. Lỗi trong MyWebAppInitializer.java
+
+Trong file này, phương thức getServletMappings() được cấu hình:
+
+return new String[] { "/api/*" };
+
+Điều này có nghĩa là DispatcherServlet chỉ xử lý các request có tiền tố /api/.
+
+Ví dụ:
+
+/api/welcome → được xử lý
+/welcome → không được xử lý
+
+Khi người dùng truy cập URL:
+
+http://localhost:8080/demo/welcome
+
+Request này không đi qua DispatcherServlet, mà được gửi trực tiếp đến Tomcat. Vì không có resource vật lý tương ứng, server trả về HTTP 404 (Not Found).
+
+Kết luận:
+DispatcherServlet hiện tại chỉ “nghe” các URL dạng /api/*, nên không thể xử lý /welcome.
+
+2. Lỗi trong WebConfig.java
+
+Cấu hình hiện tại:
+
+@ComponentScan(basePackages = "com.demo.service")
+
+Điều này khiến Spring chỉ quét các bean trong package:
+
+com.demo.service
+
+Trong khi đó, class WelcomeController nằm ở:
+
+com.demo.controller
+
+Hệ quả:
+
+Spring không phát hiện được @Controller
+Không đăng ký được handler cho URL /welcome
+
+Khi request /welcome được gửi đến DispatcherServlet:
+
+DispatcherServlet không tìm thấy controller phù hợp
+→ trả về HTTP 404 (No mapping found)
+3. Nếu chỉ sửa lỗi 1 mà không sửa lỗi 2?
+
+Giả sử bạn sửa lại Servlet Mapping thành /, nhưng vẫn giữ nguyên:
+
+@ComponentScan("com.demo.service")
+
+Luồng xử lý sẽ như sau:
+
+Request /welcome đã vào được DispatcherServlet
+DispatcherServlet tìm handler để xử lý
+Tuy nhiên:
+Controller không được scan
+→ Không tồn tại handler
+
+Kết quả cuối cùng:
+→ Vẫn HTTP 404
